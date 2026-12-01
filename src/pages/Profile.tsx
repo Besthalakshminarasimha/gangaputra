@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,16 @@ import { supabase } from "@/integrations/supabase/client";
 import NotificationPreferences from "@/components/NotificationPreferences";
 import { User, Lock, Info, ArrowLeft, Bell, LogOut } from "lucide-react";
 
+interface ProfileRecord {
+  full_name: string | null;
+  created_at: string | null;
+}
+
 const Profile = () => {
   const navigate = useNavigate();
   const { user, loading, signOut } = useAuth();
   const { toast } = useToast();
-  const [profile, setProfile] = useState<any>(null);
+  const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -28,17 +33,7 @@ const Profile = () => {
     navigate("/auth", { replace: true });
   };
 
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate("/auth");
-    }
-    
-    if (user) {
-      fetchProfile();
-    }
-  }, [user, loading, navigate]);
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     if (!user) return;
 
     const { data, error } = await supabase
@@ -59,7 +54,9 @@ const Profile = () => {
         .insert({
           id: user.id,
           email: user.email ?? '',
-          full_name: (user.user_metadata as any)?.full_name ?? (user.user_metadata as any)?.name ?? '',
+          full_name: typeof user.user_metadata?.full_name === "string"
+            ? user.user_metadata.full_name
+            : typeof user.user_metadata?.name === "string" ? user.user_metadata.name : "",
         })
         .select('*')
         .maybeSingle();
@@ -69,7 +66,17 @@ const Profile = () => {
     setProfile(row);
     setFullName(row?.full_name || "");
     setEmail(user.email || "");
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate("/auth");
+    }
+
+    if (user) {
+      void fetchProfile();
+    }
+  }, [user, loading, navigate, fetchProfile]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,10 +96,10 @@ const Profile = () => {
       });
       
       fetchProfile();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.message || "Failed to update profile",
+        description: error instanceof Error ? error.message : "Failed to update profile",
         variant: "destructive",
       });
     } finally {
@@ -138,10 +145,10 @@ const Profile = () => {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Error",
-        description: error.message || "Failed to change password",
+        description: error instanceof Error ? error.message : "Failed to change password",
         variant: "destructive",
       });
     } finally {

@@ -6,5 +6,5 @@
 - [ ] Phase 4: Improve data transparency, AI safety language, expert/store recommendations, notifications, and admin verification surfaces.
 - [ ] Phase 5: Regression test existing auth, routes, database access, integrations, and mobile layouts; fix only issues found.
 - [x] Refine navigation: move Aqua Doctors and Loans into the menu, reduce emergency-button prominence, and add profile logout.
-- [ ] Restore trustworthy live shrimp and fish rates from a real source without fabricated fallback prices.
+- [ ] Restore trustworthy live shrimp and fish rates from a real source without fabricated fallback prices; waiting for source choice.
 - [ ] Reproduce and fix site-wide issues found in preview/build/runtime checks; verify key mobile and signed-out flows.

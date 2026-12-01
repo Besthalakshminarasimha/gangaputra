@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,18 +31,55 @@ import DoctorDirectory from "@/components/farm/DoctorDirectory";
 import BankLoanSection from "@/components/farm/BankLoanSection";
 import FarmRecordsPanel from "@/components/farm/FarmRecordsPanel";
 
+interface LatestWaterReading {
+  ph: number | null;
+  dissolved_oxygen: number | null;
+  temperature: number | null;
+  recorded_at: string;
+}
+
 const Farm = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, loading } = useAuth();
   const [searchLocation, setSearchLocation] = useState("");
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") === "loans" ? "loans" : "tools");
+  const [latestWaterReading, setLatestWaterReading] = useState<LatestWaterReading | null>(null);
 
   useEffect(() => {
     if (!loading && !user) {
       navigate("/auth");
     }
   }, [user, loading, navigate]);
+
+  useEffect(() => {
+    if (!user) {
+      setLatestWaterReading(null);
+      return;
+    }
+
+    let active = true;
+    const fetchLatestWaterReading = async () => {
+      const { data, error } = await supabase
+        .from("water_quality_logs")
+        .select("ph, dissolved_oxygen, temperature, recorded_at")
+        .eq("user_id", user.id)
+        .order("recorded_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!active) return;
+      if (error) {
+        console.error("Could not load the latest water reading:", error.message);
+        setLatestWaterReading(null);
+        return;
+      }
+      setLatestWaterReading(data);
+    };
+
+    void fetchLatestWaterReading();
+    return () => { active = false; };
+  }, [user]);
 
   if (loading) {
     return (
@@ -91,29 +129,6 @@ const Farm = () => {
       icon: "🐠",
       difficulty: "Medium",
       profitability: "High"
-    }
-  ];
-
-  const aiSuggestions = [
-    {
-      location: "Coastal Andhra Pradesh",
-      waterType: "Saline",
-      season: "Winter",
-      recommendations: [
-        { species: "Vannamei Shrimp", score: 95, reason: "Perfect water salinity and temperature" },
-        { species: "Black Tiger Shrimp", score: 88, reason: "Good market demand and suitable conditions" },
-        { species: "Mud Crab", score: 75, reason: "High value but requires expertise" }
-      ]
-    },
-    {
-      location: "Freshwater Areas",
-      waterType: "Fresh",
-      season: "Current",
-      recommendations: [
-        { species: "Rohu", score: 92, reason: "Traditional fish with stable market" },
-        { species: "Tilapia", score: 85, reason: "Fast growth and disease resistant" },
-        { species: "Catla", score: 80, reason: "Good for polyculture systems" }
-      ]
     }
   ];
 
@@ -235,70 +250,40 @@ const Farm = () => {
               ))}
             </div>
 
-            {/* AI Recommendations */}
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <Star className="h-5 w-5 text-yellow-500" />
-                AI-Driven Suggestions
-              </h2>
-              {aiSuggestions.map((suggestion, index) => (
-                <Card key={index}>
-                  <CardHeader>
-                    <CardTitle className="text-lg">{suggestion.location}</CardTitle>
-                    <div className="flex gap-2">
-                      <Badge variant="outline">{suggestion.waterType} Water</Badge>
-                      <Badge variant="outline">{suggestion.season}</Badge>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {suggestion.recommendations.map((rec, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                        <div className="flex-1">
-                          <p className="font-medium">{rec.species}</p>
-                          <p className="text-sm text-muted-foreground">{rec.reason}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-2xl font-bold text-primary">{rec.score}</span>
-                          <div className="flex">
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                className={`h-4 w-4 ${
-                                  i < Math.floor(rec.score / 20) ? "text-yellow-500 fill-current" : "text-gray-300"
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {/* Environmental Factors */}
+            {/* Latest measured water values */}
             <Card>
               <CardHeader>
-                <CardTitle>Current Environmental Conditions</CardTitle>
+                <CardTitle>Latest water reading</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  Values below come from your saved water-quality log.
+                </p>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
-                    <Thermometer className="h-6 w-6 text-orange-500" />
-                    <div>
-                      <p className="font-medium">Temperature</p>
-                      <p className="text-sm text-muted-foreground">28°C - Optimal</p>
+              <CardContent>
+                {latestWaterReading ? (
+                  <>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-md bg-muted p-3">
+                        <p className="text-sm text-muted-foreground">Temperature</p>
+                        <p className="font-semibold">{latestWaterReading.temperature == null ? "Not recorded" : `${latestWaterReading.temperature} °C`}</p>
+                      </div>
+                      <div className="rounded-md bg-muted p-3">
+                        <p className="text-sm text-muted-foreground">pH</p>
+                        <p className="font-semibold">{latestWaterReading.ph == null ? "Not recorded" : latestWaterReading.ph}</p>
+                      </div>
+                      <div className="rounded-md bg-muted p-3">
+                        <p className="text-sm text-muted-foreground">Dissolved oxygen</p>
+                        <p className="font-semibold">{latestWaterReading.dissolved_oxygen == null ? "Not recorded" : `${latestWaterReading.dissolved_oxygen} mg/L`}</p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 bg-muted rounded-lg">
-                    <Droplets className="h-6 w-6 text-blue-500" />
-                    <div>
-                      <p className="font-medium">Water Quality</p>
-                      <p className="text-sm text-muted-foreground">pH 7.2 - Good</p>
-                    </div>
-                  </div>
-                </div>
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Recorded {new Date(latestWaterReading.recorded_at).toLocaleString("en-IN")}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No water-quality reading has been saved yet. Add a measured reading in Water Parameters to see it here.
+                  </p>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
