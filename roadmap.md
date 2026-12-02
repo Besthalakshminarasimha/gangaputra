@@ -7,4 +7,5 @@
 - [ ] Phase 5: Regression test existing auth, routes, database access, integrations, and mobile layouts; fix only issues found.
 - [x] Refine navigation: move Aqua Doctors and Loans into the menu, reduce emergency-button prominence, and add profile logout.
 - [ ] Restore trustworthy live shrimp and fish rates from a real source without fabricated fallback prices; waiting for source choice.
-- [ ] Reproduce and fix site-wide issues found in preview/build/runtime checks; verify key mobile and signed-out flows.
+- [x] Smoke-test primary signed-in routes on mobile, Farm Loans navigation, Profile logout, and signed-out dashboard redirects; no uncaught browser errors or 5xx responses in tested routes.
+- [ ] Review the existing repository-wide lint backlog (176 errors and 42 warnings) outside the focused navigation and profile changes.

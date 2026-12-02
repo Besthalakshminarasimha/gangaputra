@@ -7,18 +7,18 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 
 const navigationItems = [
+  { id: "profile", icon: User, label: "Profile", path: "/profile", section: "Account" },
   { id: "home", icon: Home, label: "Home", path: "/dashboard", section: "My farm" },
   { id: "farm", icon: Fish, label: "Farm", path: "/farm", section: "My farm" },
   { id: "loans", icon: Landmark, label: "Farm Loans", path: "/farm?tab=loans", section: "My farm" },
   { id: "passport", icon: QrCode, label: "Farm Passport", path: "/passport", section: "My farm" },
-  { id: "doctors", icon: Stethoscope, label: "Aqua Doctors · Emergency help", path: "/doctors", section: "Help & services" },
+  { id: "doctors", icon: Stethoscope, label: "Aqua Doctors", description: "Emergency help", path: "/doctors", section: "Help & services" },
   { id: "store", icon: ShoppingBag, label: "Store", path: "/store", section: "Help & services" },
   { id: "orders", icon: Package, label: "My Orders", path: "/orders", section: "Help & services" },
   { id: "aquapedia", icon: BookOpen, label: "Aquapedia", path: "/aquapedia", section: "Help & services" },
   { id: "calculators", icon: Calculator, label: "Calculators", path: "/calculators", section: "Tools & learning" },
   { id: "jobs", icon: Briefcase, label: "Jobs", path: "/jobs", section: "Tools & learning" },
   { id: "ai-agents", icon: Bot, label: "AI Agents", path: "/ai-agents", section: "Tools & learning" },
-  { id: "profile", icon: User, label: "Profile", path: "/profile", section: "Account" },
 ];
 
 const HIDDEN_PREFIXES = ["/auth", "/admin", "/health-report", "/passport/view", "/.lovable"];
@@ -59,7 +59,7 @@ const BottomNavigation = () => {
           <SheetHeader>
             <SheetTitle>GANGAPUTRA</SheetTitle>
           </SheetHeader>
-          <div className="mt-4 flex-1 space-y-4 overflow-y-auto">
+          <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
             {navigationItems.map((item, index) => {
               const Icon = item.icon;
               const active = item.id === "loans"
@@ -81,7 +81,12 @@ const BottomNavigation = () => {
                     )}
                   >
                     <Icon className="h-5 w-5 shrink-0" />
-                    <span>{item.label}</span>
+                    <span className="min-w-0">
+                      <span className="block">{item.label}</span>
+                      {"description" in item && item.description && (
+                        <span className="block text-xs font-normal text-muted-foreground">{item.description}</span>
+                      )}
+                    </span>
                   </Link>
                 </div>
               );
