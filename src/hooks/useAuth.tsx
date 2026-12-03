@@ -8,19 +8,34 @@ export const useAuth = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    let authEventVersion = 0;
+    const versionBeforeHydration = authEventVersion;
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      authEventVersion += 1;
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    void supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (!active || authEventVersion !== versionBeforeHydration) return;
+      const restoredSession = error ? null : session;
+      setSession(restoredSession);
+      setUser(restoredSession?.user ?? null);
+      setLoading(false);
+    }).catch(() => {
+      if (!active || authEventVersion !== versionBeforeHydration) return;
+      setSession(null);
+      setUser(null);
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {

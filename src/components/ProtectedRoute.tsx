@@ -9,13 +9,22 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getUser().then(({ data, error }) => {
-      if (!active) return;
-      setState(!error && data.user ? "in" : "out");
-    });
+    let authEventVersion = 0;
+    const versionBeforeHydration = authEventVersion;
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      authEventVersion += 1;
       if (event === "SIGNED_OUT" || !session) setState("out");
+      else setState("in");
     });
+
+    void supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (!active || authEventVersion !== versionBeforeHydration) return;
+      setState(!error && session ? "in" : "out");
+    }).catch(() => {
+      if (!active || authEventVersion !== versionBeforeHydration) return;
+      setState("out");
+    });
+
     return () => {
       active = false;
       subscription.unsubscribe();

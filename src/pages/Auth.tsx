@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,14 +12,18 @@ import { Fish, ArrowLeft } from "lucide-react";
 // Only accept same-origin relative paths to prevent open-redirect.
 function safeNext(raw: string | null): string {
   if (!raw) return "/dashboard";
-  if (!raw.startsWith("/") || raw.startsWith("//")) return "/dashboard";
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw === "/auth" || raw.startsWith("/auth?")) return "/dashboard";
   return raw;
 }
 
 const Auth = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
-  const nextPath = safeNext(searchParams.get("next"));
+  const routeState = location.state as { from?: unknown } | null;
+  const routeTarget = typeof routeState?.from === "string" ? routeState.from : null;
+  const nextPath = safeNext(searchParams.get("next") ?? routeTarget);
+  const isPasswordReset = searchParams.get("reset") === "true";
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -32,6 +36,19 @@ const Auth = () => {
     confirmPassword: "",
     fullName: "" 
   });
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (active && !error && data.session && !isPasswordReset) {
+        navigate(nextPath, { replace: true });
+      }
+    }).catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [isPasswordReset, navigate, nextPath]);
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,12 +90,12 @@ const Auth = () => {
 
       if (error) throw error;
 
-      if (data.user) {
+      if (data.session) {
         toast({
           title: "Success!",
           description: "You have successfully logged in.",
         });
-        navigate(nextPath);
+        navigate(nextPath, { replace: true });
       }
     } catch (error: any) {
       toast({
