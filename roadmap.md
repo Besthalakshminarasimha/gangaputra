@@ -10,3 +10,4 @@
 - [ ] Restore trustworthy live shrimp and fish rates from a real source without fabricated fallback prices; waiting for the user to provide the chosen source.
 - [x] Smoke-test primary signed-in routes on mobile, Farm Loans navigation, Profile logout, and signed-out dashboard redirects; no uncaught browser errors or 5xx responses in tested routes.
 - [ ] Review the existing repository-wide lint backlog (176 errors and 42 warnings) outside the focused navigation and profile changes.
+- [x] Fix the six selected database access findings, verify all affected screens, and update their statuses.

@@ -13,14 +13,15 @@ const EndorsementLeaderboard = ({ onSelectProfile }: Props) => {
   const { data: leaderboard = [], isLoading } = useQuery({
     queryKey: ["endorsement-leaderboard"],
     queryFn: async () => {
-      // Get all endorsements
-      const { data: endorsements } = await supabase.from("skill_endorsements").select("job_profile_id");
-      if (!endorsements || endorsements.length === 0) return [];
+      // Fetch public totals without exposing individual endorsers.
+      const { data: endorsementCounts, error } = await supabase.rpc("get_public_skill_endorsement_counts");
+      if (error) throw error;
+      if (!endorsementCounts || endorsementCounts.length === 0) return [];
 
       // Count per profile
       const countMap = new Map<string, number>();
-      endorsements.forEach((e: any) => {
-        countMap.set(e.job_profile_id, (countMap.get(e.job_profile_id) || 0) + 1);
+      endorsementCounts.forEach((entry) => {
+        countMap.set(entry.job_profile_id, (countMap.get(entry.job_profile_id) || 0) + entry.endorsement_count);
       });
 
       // Get top 10

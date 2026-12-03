@@ -25,11 +25,10 @@ import { formatDistanceToNow } from "date-fns";
 
 interface Question {
   id: string;
-  user_id: string;
   title: string;
   content: string;
   created_at: string;
-  profiles?: { full_name: string; email: string } | null;
+  author_name: string | null;
   answers_count?: number;
   handshakes_count?: number;
   is_saved?: boolean;
@@ -39,10 +38,9 @@ interface Question {
 interface Answer {
   id: string;
   question_id: string;
-  user_id: string;
   content: string;
   created_at: string;
-  profiles?: { full_name: string; email: string } | null;
+  author_name: string | null;
 }
 
 const Community = () => {
@@ -65,37 +63,14 @@ const Community = () => {
     try {
       setLoading(true);
       
-      // Fetch questions
-      const { data: questionsData, error: questionsError } = await supabase
-        .from("questions")
-        .select("*")
-        .order("created_at", { ascending: false });
+      // Fetch shared question content without account identifiers.
+      const { data: questionsData, error: questionsError } = await supabase.rpc("get_public_community_questions");
 
       if (questionsError) throw questionsError;
 
-      // Get unique user IDs
-      const userIds = [...new Set(questionsData?.map(q => q.user_id) || [])];
-      
-      // Fetch profiles for these users
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .in("id", userIds);
-
-      const profilesMap: Record<string, { full_name: string; email: string }> = {};
-      profilesData?.forEach(p => {
-        profilesMap[p.id] = { full_name: p.full_name || "", email: p.email || "" };
-      });
-
-      // Fetch handshakes count for each question
-      const { data: handshakesData } = await supabase
-        .from("question_handshakes")
-        .select("question_id");
-
-      // Fetch answers count for each question
-      const { data: answersData } = await supabase
-        .from("answers")
-        .select("question_id");
+      // Fetch shared counts without individual answer or handshake rows.
+      const { data: countsData, error: countsError } = await supabase.rpc("get_public_community_counts");
+      if (countsError) throw countsError;
 
       // Fetch user's saves
       let userSaves: string[] = [];
@@ -117,22 +92,13 @@ const Community = () => {
       }
 
       // Count handshakes and answers per question
-      const handshakeCounts: Record<string, number> = {};
-      const answerCounts: Record<string, number> = {};
-      
-      handshakesData?.forEach(h => {
-        handshakeCounts[h.question_id] = (handshakeCounts[h.question_id] || 0) + 1;
-      });
-      
-      answersData?.forEach(a => {
-        answerCounts[a.question_id] = (answerCounts[a.question_id] || 0) + 1;
-      });
+      const countsByQuestion = new Map((countsData || []).map((count) => [count.question_id, count]));
 
       const enrichedQuestions: Question[] = questionsData?.map(q => ({
         ...q,
-        profiles: profilesMap[q.user_id] || null,
-        handshakes_count: handshakeCounts[q.id] || 0,
-        answers_count: answerCounts[q.id] || 0,
+        author_name: q.author_name || null,
+        handshakes_count: countsByQuestion.get(q.id)?.handshake_count || 0,
+        answers_count: countsByQuestion.get(q.id)?.answer_count || 0,
         is_saved: userSaves.includes(q.id),
         is_handshaked: userHandshakes.includes(q.id)
       })) || [];
@@ -152,34 +118,11 @@ const Community = () => {
 
   const fetchAnswers = async (questionId: string) => {
     try {
-      const { data, error } = await supabase
-        .from("answers")
-        .select("*")
-        .eq("question_id", questionId)
-        .order("created_at", { ascending: true });
+      const { data, error } = await supabase.rpc("get_public_community_answers", { _question_id: questionId });
 
       if (error) throw error;
 
-      // Get unique user IDs from answers
-      const userIds = [...new Set(data?.map(a => a.user_id) || [])];
-      
-      // Fetch profiles for these users
-      const { data: profilesData } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .in("id", userIds);
-
-      const profilesMap: Record<string, { full_name: string; email: string }> = {};
-      profilesData?.forEach(p => {
-        profilesMap[p.id] = { full_name: p.full_name || "", email: p.email || "" };
-      });
-
-      const enrichedAnswers: Answer[] = data?.map(a => ({
-        ...a,
-        profiles: profilesMap[a.user_id] || null
-      })) || [];
-
-      setAnswers(prev => ({ ...prev, [questionId]: enrichedAnswers }));
+      setAnswers(prev => ({ ...prev, [questionId]: data || [] }));
     } catch (error) {
       console.error("Error fetching answers:", error);
     }
@@ -370,13 +313,13 @@ const Community = () => {
                 <div className="flex items-start gap-3">
                   <Avatar className="h-10 w-10">
                     <AvatarFallback className="bg-primary/10 text-primary">
-                      {getInitials(question.profiles?.full_name, question.profiles?.email)}
+                      {getInitials(question.author_name || undefined)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-sm">
-                        {question.profiles?.full_name || "Anonymous"}
+                        {question.author_name || "Anonymous"}
                       </span>
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
                         <Clock className="h-3 w-3" />
@@ -437,13 +380,13 @@ const Community = () => {
                       <div key={answer.id} className="flex gap-3 pl-4 border-l-2 border-primary/20">
                         <Avatar className="h-8 w-8">
                           <AvatarFallback className="bg-secondary text-secondary-foreground text-xs">
-                            {getInitials(answer.profiles?.full_name, answer.profiles?.email)}
+                            {getInitials(answer.author_name || undefined)}
                           </AvatarFallback>
                         </Avatar>
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <span className="font-medium text-sm">
-                              {answer.profiles?.full_name || "Anonymous"}
+                              {answer.author_name || "Anonymous"}
                             </span>
                             <span className="text-xs text-muted-foreground">
                               {formatDistanceToNow(new Date(answer.created_at), { addSuffix: true })}

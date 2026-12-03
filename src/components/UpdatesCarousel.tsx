@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Play, Pause, Share2, Link, ImageOff } from "lucide-react";
@@ -24,6 +25,7 @@ interface CarouselUpdate {
 }
 
 const UpdatesCarousel = () => {
+  const { user, loading: authLoading } = useAuth();
   const [updates, setUpdates] = useState<CarouselUpdate[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -32,6 +34,8 @@ const UpdatesCarousel = () => {
 
   // Track view for analytics
   const trackView = useCallback(async (updateId: string, viewType: 'view' | 'click' = 'view') => {
+    if (authLoading || !user) return;
+
     // Only track each view once per session
     const trackingKey = `${updateId}-${viewType}`;
     if (viewedUpdatesRef.current.has(trackingKey)) return;
@@ -41,13 +45,14 @@ const UpdatesCarousel = () => {
     try {
       await supabase.from('carousel_analytics').insert({
         update_id: updateId,
+        user_id: user.id,
         view_type: viewType,
       });
     } catch (error) {
       // Silently fail - analytics shouldn't break the UI
       console.error('Failed to track carousel view:', error);
     }
-  }, []);
+  }, [authLoading, user]);
 
   useEffect(() => {
     fetchUpdates();

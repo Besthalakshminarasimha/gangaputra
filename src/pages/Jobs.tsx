@@ -71,12 +71,26 @@ const Jobs = () => {
     },
   });
 
-  const { data: endorsements = [], refetch: refetchEndorsements } = useQuery({
-    queryKey: ["skill-endorsements"],
+  const { data: endorsementCounts = [], refetch: refetchEndorsements } = useQuery({
+    queryKey: ["skill-endorsement-counts"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("skill_endorsements").select("*");
+      const { data, error } = await supabase.rpc("get_public_skill_endorsement_counts");
       if (error) throw error;
-      return data as { id: string; job_profile_id: string; skill: string; endorser_id: string }[];
+      return data || [];
+    },
+  });
+
+  const { data: myEndorsements = [], refetch: refetchMyEndorsements } = useQuery({
+    queryKey: ["my-skill-endorsements", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from("skill_endorsements")
+        .select("id, job_profile_id, skill, endorser_id")
+        .eq("endorser_id", user.id);
+      if (error) throw error;
+      return data || [];
     },
   });
 
@@ -183,17 +197,22 @@ const Jobs = () => {
   });
 
   const getEndorsementCount = (profileId: string, skill: string) =>
-    endorsements.filter(e => e.job_profile_id === profileId && e.skill === skill).length;
+    endorsementCounts.find(e => e.job_profile_id === profileId && e.skill === skill)?.endorsement_count || 0;
 
   const hasEndorsed = (profileId: string, skill: string) =>
-    user ? endorsements.some(e => e.job_profile_id === profileId && e.skill === skill && e.endorser_id === user.id) : false;
+    user ? myEndorsements.some(e => e.job_profile_id === profileId && e.skill === skill) : false;
 
   const toggleEndorsement = async (profileId: string, skill: string) => {
     if (!user) { toast.error("Please login to endorse skills"); return; }
-    const existing = endorsements.find(e => e.job_profile_id === profileId && e.skill === skill && e.endorser_id === user.id);
-    if (existing) await supabase.from("skill_endorsements").delete().eq("id", existing.id);
-    else await supabase.from("skill_endorsements").insert({ job_profile_id: profileId, skill, endorser_id: user.id });
-    refetchEndorsements();
+    const existing = myEndorsements.find(e => e.job_profile_id === profileId && e.skill === skill);
+    const result = existing
+      ? await supabase.from("skill_endorsements").delete().eq("id", existing.id)
+      : await supabase.from("skill_endorsements").insert({ job_profile_id: profileId, skill, endorser_id: user.id });
+    if (result.error) {
+      toast.error(result.error.message);
+      return;
+    }
+    await Promise.all([refetchEndorsements(), refetchMyEndorsements()]);
   };
 
   const getProfileEndorsementCounts = (profile: any) => {

@@ -47,11 +47,13 @@ interface Appointment {
 
 interface Review {
   id: string;
-  user_id: string;
   doctor_id: string;
-  appointment_id: string | null;
   rating: number;
   review: string | null;
+}
+
+interface OwnedReview extends Review {
+  appointment_id: string | null;
 }
 
 const TIME_SLOTS = [
@@ -119,7 +121,7 @@ const DoctorDirectory = () => {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
   const [savingReview, setSavingReview] = useState(false);
-  const [myReviews, setMyReviews] = useState<Review[]>([]);
+  const [myReviews, setMyReviews] = useState<OwnedReview[]>([]);
 
   const fetchDoctors = useCallback(async () => {
     const { data } = await supabase
@@ -132,9 +134,10 @@ const DoctorDirectory = () => {
   }, []);
 
   const fetchReviews = useCallback(async () => {
-    const { data } = await (supabase as any)
-      .from("doctor_reviews")
-      .select("id, user_id, doctor_id, appointment_id, rating, review");
+    const { data, error } = await supabase.rpc("get_public_doctor_reviews");
+    if (error) {
+      console.error("Error fetching public doctor reviews:", error);
+    }
     const all = (data || []) as Review[];
     setReviews(all);
     // compute avg per doctor
@@ -148,9 +151,21 @@ const DoctorDirectory = () => {
       avg[did] = ratings.reduce((s, v) => s + v, 0) / ratings.length;
     });
     setAvgRatings(avg);
-    if (user) {
-      setMyReviews(all.filter(r => r.user_id === user.id));
+    if (!user) {
+      setMyReviews([]);
+      return;
     }
+
+    const { data: ownData, error: ownError } = await supabase
+      .from("doctor_reviews")
+      .select("id, doctor_id, appointment_id, rating, review")
+      .eq("user_id", user.id);
+    if (ownError) {
+      console.error("Error fetching your doctor reviews:", ownError);
+      setMyReviews([]);
+      return;
+    }
+    setMyReviews((ownData || []) as OwnedReview[]);
   }, [user]);
 
   useEffect(() => {

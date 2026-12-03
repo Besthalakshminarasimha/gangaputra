@@ -15,6 +15,20 @@
       "when": 1791534557606,
       "tag": "0001_secure_verified_farm_passports",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796306055372,
+      "tag": "0002_scope_selected_public_data_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796306298481,
+      "tag": "0003_restrict_community_summary_access",
+      "breakpoints": true
     }
   ]
 }

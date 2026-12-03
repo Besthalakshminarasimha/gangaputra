@@ -2030,6 +2030,51 @@ export type Database = {
     }
     Functions: {
       get_farm_passport: { Args: { _number: string }; Returns: Json }
+      get_public_community_answers: {
+        Args: { _question_id: string }
+        Returns: {
+          author_name: string
+          content: string
+          created_at: string
+          id: string
+          question_id: string
+        }[]
+      }
+      get_public_community_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          answer_count: number
+          handshake_count: number
+          question_id: string
+        }[]
+      }
+      get_public_community_questions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_name: string
+          content: string
+          created_at: string
+          id: string
+          title: string
+        }[]
+      }
+      get_public_doctor_reviews: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          doctor_id: string
+          id: string
+          rating: number
+          review: string
+        }[]
+      }
+      get_public_skill_endorsement_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          endorsement_count: number
+          job_profile_id: string
+          skill: string
+        }[]
+      }
       get_shared_health_report: {
         Args: { _token: string }
         Returns: {
