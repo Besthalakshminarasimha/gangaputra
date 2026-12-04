@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useAutopilot } from "./AutopilotProvider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,12 +25,13 @@ const MAX_LEN = 500;
 export default function CometAgentDashboard() {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const ap = useAutopilot();
   const [objective, setObjective] = useState("");
 
   const launch = async () => {
     if (!user) {
-      navigate("/auth");
+      navigate("/auth", { state: { from: `${location.pathname}${location.search}` } });
       return;
     }
     const obj = objective.trim();
@@ -79,7 +80,7 @@ export default function CometAgentDashboard() {
               <p className="font-medium">Sign in to use the autopilot.</p>
               <p className="text-xs text-muted-foreground">It runs actions on your behalf inside the app.</p>
             </div>
-            <Button size="sm" onClick={() => navigate("/auth")}>
+            <Button size="sm" onClick={() => navigate("/auth", { state: { from: `${location.pathname}${location.search}` } })}>
               <LogIn className="h-4 w-4 mr-1" /> Sign in
             </Button>
           </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ interface ProfileRecord {
 
 const Profile = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, loading, signOut } = useAuth();
   const { toast } = useToast();
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
@@ -70,13 +71,13 @@ const Profile = () => {
 
   useEffect(() => {
     if (!loading && !user) {
-      navigate("/auth");
+      navigate("/auth", { replace: true, state: { from: `${location.pathname}${location.search}` } });
     }
 
     if (user) {
       void fetchProfile();
     }
-  }, [user, loading, navigate, fetchProfile]);
+  }, [user, loading, navigate, location.pathname, location.search, fetchProfile]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
