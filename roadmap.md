@@ -9,5 +9,6 @@
 - [x] Refine navigation: move Aqua Doctors and Loans into the menu, reduce emergency-button prominence, and add profile logout.
 - [ ] Restore trustworthy live shrimp and fish rates from a real source without fabricated fallback prices; waiting for the user to provide the chosen source.
 - [x] Smoke-test primary signed-in routes on mobile, Farm Loans navigation, Profile logout, and signed-out dashboard redirects; no uncaught browser errors or 5xx responses in tested routes.
+- [x] Stabilize mobile and tablet session restoration, login redirects, and return-to-requested-page behavior across signed-in routes.
 - [ ] Review the existing repository-wide lint backlog (176 errors and 42 warnings) outside the focused navigation and profile changes.
 - [x] Fix the six selected database access findings, verify all affected screens, and update their statuses.
