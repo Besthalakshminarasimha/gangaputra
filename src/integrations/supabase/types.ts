@@ -716,32 +716,41 @@ export type Database = {
       }
       fish_rates: {
         Row: {
+          collected_by: string
           created_at: string
           date: string
           id: string
           location: string
           rate_per_kg: number
+          source_name: string | null
+          source_url: string | null
           species: string
           state: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          collected_by?: string
           created_at?: string
           date?: string
           id?: string
           location: string
           rate_per_kg: number
+          source_name?: string | null
+          source_url?: string | null
           species: string
           state: string
           updated_at?: string
         }
         Update: {
+          collected_by?: string
           created_at?: string
           date?: string
           id?: string
           location?: string
           rate_per_kg?: number
+          source_name?: string | null
+          source_url?: string | null
           species?: string
           state?: string
           updated_at?: string
@@ -1830,31 +1839,43 @@ export type Database = {
       }
       shrimp_rates: {
         Row: {
+          collected_by: string
           count_range: string
           created_at: string
           date: string
           id: string
           location: string
           rate_per_kg: number
+          source_name: string | null
+          source_url: string | null
+          state: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          collected_by?: string
           count_range: string
           created_at?: string
           date?: string
           id?: string
           location?: string
           rate_per_kg: number
+          source_name?: string | null
+          source_url?: string | null
+          state?: string
           updated_at?: string
         }
         Update: {
+          collected_by?: string
           count_range?: string
           created_at?: string
           date?: string
           id?: string
           location?: string
           rate_per_kg?: number
+          source_name?: string | null
+          source_url?: string | null
+          state?: string
           updated_at?: string
         }
         Relationships: []

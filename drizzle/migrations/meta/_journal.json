@@ -29,6 +29,13 @@
       "when": 1796306298481,
       "tag": "0003_restrict_community_summary_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796748425036,
+      "tag": "0004_market_rate_sources",
+      "breakpoints": true
     }
   ]
 }
