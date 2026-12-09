@@ -24,27 +24,28 @@ Deno.serve(async (req) => {
     }
 
     const today = new Date().toISOString().slice(0, 10);
-    const { data, error } = await db.from("shrimp_rates").select("location, count_range, date, rate_per_kg").lte("date", today).order("date", { ascending: false }).limit(3000);
+    const { data, error } = await db.from("shrimp_rates").select("location, state, count_range, date, rate_per_kg, source_name, source_url, collected_by").lte("date", today).order("date", { ascending: false }).limit(3000);
     if (error) {
       console.error("Published shrimp rate query failed", error.message);
       return json({ success: false, error: "Could not load published shrimp prices." }, 503);
     }
 
-    const latest = new Map<string, { location: string; count_range: string; date: string; rate_per_kg: number }>();
+    const latest = new Map<string, { location: string; state: string; count_range: string; date: string; rate_per_kg: number; source_name: string | null; source_url: string | null; collected_by: string }>();
     for (const rate of data ?? []) {
-      const key = `${rate.location.toLocaleLowerCase()}::${rate.count_range}`;
+      const key = `${rate.location.toLocaleLowerCase()}::${rate.state ?? ""}::${rate.count_range}`;
       if (!latest.has(key)) latest.set(key, rate);
     }
-    const grouped = new Map<string, { location: string; date: string; rates: { count_range: string; rate_per_kg: number; date: string }[]; source: "admin-published" }>();
+    const grouped = new Map<string, { location: string; state: string; date: string; rates: { count_range: string; rate_per_kg: number; date: string; source_name: string | null; source_url: string | null; collected_by: string }[]; source: "verified-market-reports" }>();
     for (const rate of latest.values()) {
       if (requestedLocation && !rate.location.toLocaleLowerCase().includes(requestedLocation)) continue;
-      const group = grouped.get(rate.location) ?? { location: rate.location, date: rate.date, rates: [], source: "admin-published" as const };
+      const groupKey = `${rate.location}::${rate.state ?? ""}`;
+      const group = grouped.get(groupKey) ?? { location: rate.location, state: rate.state ?? "", date: rate.date, rates: [], source: "verified-market-reports" as const };
       if (rate.date > group.date) group.date = rate.date;
-      group.rates.push({ count_range: rate.count_range, rate_per_kg: rate.rate_per_kg, date: rate.date });
-      grouped.set(rate.location, group);
+      group.rates.push({ count_range: rate.count_range, rate_per_kg: rate.rate_per_kg, date: rate.date, source_name: rate.source_name, source_url: rate.source_url, collected_by: rate.collected_by });
+      grouped.set(groupKey, group);
     }
     const result = [...grouped.values()].map((market) => ({ ...market, rates: market.rates.sort((a, b) => Number(a.count_range) - Number(b.count_range)) }));
-    return json({ success: true, data: result, totalLocations: result.length, source: "admin-published", unavailable: result.length === 0 });
+    return json({ success: true, data: result, totalLocations: result.length, source: "verified-market-reports", unavailable: result.length === 0 });
   } catch (error) {
     console.error("Published shrimp prices unavailable", error);
     return json({ success: false, error: "Could not load published shrimp prices." }, 500);
